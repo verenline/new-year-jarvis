@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>J.A.R.V.I.S. Holiday Mobile</title>
+<style>
+  :root {
+    --bg: #1f0509;
+    --cd: #3b0913;
+    --pl: #590d1c;
+    --fg: #fff1f2;
+    --ac: #fb7185;
+    --gl: #ffffff;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+    position: relative;
+    transition: background 0.3s ease, color 0.3s ease;
+  }
+
+  /* Фоновые блики и рамка стекла */
+  .glass-bg {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background:
+      linear-gradient(125deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.08) 38%, transparent 38.2%),
+      linear-gradient(125deg, transparent 46%, rgba(255,255,255,0.06) 46.2%, rgba(255,255,255,0.06) 51%, transparent 51.2%),
+      radial-gradient(circle at 50% 25%, var(--pl) 0%, var(--bg) 75%);
+  }
+
+  .app-shell {
+    position: relative;
+    z-index: 2;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    max-width: 600px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 10px 14px 14px;
+    border-left: 1px solid rgba(255,255,255,0.22);
+    border-right: 1px solid rgba(255,255,255,0.22);
+    min-height: 100dvh;
+  }
+
+  /* Леденцы по краям */
+  .candy-cane {
+    position: fixed;
+    top: 64px;
+    bottom: 74px;
+    width: 6px;
+    border-radius: 4px;
+    background: repeating-linear-gradient(
+      to bottom,
+      #ffffff 0px,
+      #ffffff 8px,
+      #ef4444 8px,
+      #ef4444 16px
+    );
+    opacity: 0.85;
+    pointer-events: none;
+    z-index: 1;
+  }
+  .candy-left { left: 4px; }
+  .candy-right { right: 4px; }
+
+  /* Снег и гирлянда */
+  #snow-canvas {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  .garland {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    padding: 2px 12px 6px;
+    pointer-events: none;
+  }
+  .bulb {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    transition: background-color 0.3s, box-shadow 0.3s;
+  }
+
+  /* Верхняя панель и динамический островок */
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .top-btn {
+    background: var(--pl);
+    color: var(--fg);
+    border: 1px solid rgba(255,255,255,0.45);
+    border-radius: 14px;
+    padding: 7px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.35);
+    white-space: nowrap;
+  }
+  .top-btn:active {
+    transform: scale(0.96);
+  }
+
+  .island {
+    flex: 1;
+    background: #0d0204;
+    border: 1px solid var(--ac);
+    border-radius: 22px;
+    padding: 7px 12px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--ac);
+    letter-spacing: 0.4px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.2);
+    cursor: pointer;
+    user-select: none;
+  }
+  .island.listening {
+    color: #fbbf24;
+    border-color: #fbbf24;
+  }
+
+  /* Режим острова (свёрнутый) */
+  body.island-mode .modules-grid,
+  body.island-mode .sites-bar,
+  body.island-mode .chat-box,
+  body.island-mode .input-bar,
+  body.island-mode .top-btn-hide {
+    display: none !important;
+  }
+  body.island-mode .app-shell {
+    min-height: auto;
+    border: none;
+    padding-top: 12px;
+  }
+  body.island-mode .top-bar {
+    background: var(--bg);
+    border: 2px solid var(--ac);
+    border-radius: 30px;
+    padding: 6px 10px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+  }
+
+  /* Сетка модулей 2x3 (стеклянные пилюли) */
+  .modules-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .pill-card {
+    position: relative;
+    background: linear-gradient(180deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0.03) 48%, transparent 50%), var(--pl);
+    border: 1px solid rgba(255,255,255,0.55);
+    border-radius: 24px;
+    padding: 9px 13px;
+    cursor: pointer;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.3), inset 0 1px 1px rgba(255,255,255,0.6);
+    transition: transform 0.12s ease;
+  }
+  .pill-card:active {
+    transform: scale(0.97);
+  }
+  .pill-title {
+    font-size: 12px;
+    font-weight: 800;
+    color: #ffffff;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2px;
+  }
+  .pill-sub {
+    font-size: 10.5px;
+    color: var(--fg);
+    opacity: 0.85;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Панель сайтов */
+  .sites-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    margin-bottom: 8px;
+    scrollbar-width: none;
+  }
+  .sites-bar::-webkit-scrollbar { display: none; }
+
+  .sites-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ac);
+    flex-shrink: 0;
+  }
+
+  .site-chip {
+    background: linear-gradient(180deg, rgba(255,255,255,0.16) 0%, transparent 55%), var(--pl);
+    color: #ffffff;
+    border: 1px solid rgba(255,255,255,0.5);
+    border-radius: 16px;
+    padding: 5px 11px;
+    font-size: 11.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .site-chip.add-chip {
+    border-color: var(--ac);
+  }
+
+  /* Окно чата */
+  .chat-box {
+    flex: 1;
+    min-height: 210px;
+    background: var(--cd);
+    border: 1px solid var(--ac);
+    border-radius: 24px;
+    padding: 12px 14px;
+    overflow-y: auto;
+    margin-bottom: 10px;
+    box-shadow: inset 0 2px 10px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.25);
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .msg-line {
+    font-size: 13px;
+    line-height: 1.4;
+    word-break: break-word;
+  }
+  .msg-who {
+    font-weight: 800;
+    color: var(--ac);
+    margin-right: 4px;
+  }
+  .msg-user .msg-who {
+    color: #fde047;
+  }
+
+  /* Нижняя панель ввода */
+  .input-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .chat-input {
+    flex: 1;
+    min-width: 0;
+    background: var(--cd);
+    color: var(--fg);
+    border: 1px solid var(--ac);
+    border-radius: 22px;
+    padding: 10px 14px;
+    font-size: 14px;
+    outline: none;
+  }
+  .chat-input::placeholder {
+    color: rgba(255,255,255,0.45);
+  }
+
+  .act-btn {
+    background: var(--pl);
+    color: var(--fg);
+    border: 1px solid rgba(255,255,255,0.5);
+    border-radius: 20px;
+    padding: 10px 11px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .act-btn:active { transform: scale(0.95); }
+  .mic-on { color: #bbf7d0; }
+  .mic-off { color: #fecaca; }
+
+  /* Модальные окна */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.68);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 20;
+  }
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  .modal-card {
+    background: var(--cd);
+    border: 1px solid var(--ac);
+    border-radius: 22px;
+    width: 100%;
+    max-width: 440px;
+    max-height: 85dvh;
+    overflow-y: auto;
+    padding: 16px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.65);
+  }
+
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .modal-title {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--fg);
+  }
+  .modal-close {
+    background: var(--pl);
+    color: var(--fg);
+    border: none;
+    border-radius: 10px;
+    padding: 4px 10px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .field-group {
+    margin-bottom: 10px;
+  }
+  .field-label {
+    display: block;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--ac);
+    margin-bottom: 4px;
+  }
+  .field-input, .field-select {
+    width: 100%;
+    background: var(--bg);
+    color: var(--fg);
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 12px;
+    padding: 9px 11px;
+    font-size: 13px;
+    outline: none;
+  }
+
+  .btn-primary {
+    background: var(--ac);
+    color: #1a0004;
+    border: none;
+    border-radius: 12px;
+    padding: 9px 14px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .btn-secondary {
+    background: var(--pl);
+    color: var(--fg);
+    border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 12px;
+    padding: 9px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .list-item {
+    background: var(--bg);
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 12px;
+    padding: 8px 10px;
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+  }
+  .list-item-text {
+    flex: 1;
+    word-break: break-word;
+  }
+
+  /* Встроенный калькулятор и заметки */
+  .calc-display {
+    width: 100%;
+    background: var(--bg);
+    color: var(--fg);
+    border: 1px solid var(--ac);
+    border-radius: 12px;
+    padding: 12px;
+    font-size: 20px;
+    font-weight: 800;
+    text-align: right;
+    margin-bottom: 10px;
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+  .calc-key {
+    background: var(--pl);
+    color: var(--fg);
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 12px;
+    padding: 12px 0;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .calc-key.op {
+    background: var(--ac);
+    color: #1a0004;
+  }
+
+  .notes-area {
+    width: 100%;
+    height: 180px;
+    background: var(--bg);
+    color: var(--fg);
+    border: 1px solid var(--ac);
+    border-radius: 12px;
+    padding: 10px;
+    font-size: 13px;
+    resize: vertical;
+    margin-bottom: 10px;
+  }
+</style>
+</head>
+<body>
+
+<div class="glass-bg"></div>
+<div class="candy-cane candy-left"></div>
+<div class="candy-cane candy-right"></div>
+<canvas id="snow-canvas"></canvas>
+
+<div class="app-shell">
+  <div class="garland" id="garland"></div>
+
+  <!-- Верхняя панель -->
+  <div class="top-bar">
+    <button class="top-btn top-btn-hide" onclick="openModal('modal-themes')">🎨 Темы</button>
+    <button class="top-btn top-btn-hide" onclick="openModal('modal-phrases')">📝 Фразы</button>
+    <div class="island" id="island-badge" onclick="toggleIslandMode()">● J.A.R.V.I.S. HOLIDAY</div>
+    <button class="top-btn" id="island-voice-btn" style="display:none;" onclick="startVoice()">🎙</button>
+    <button class="top-btn" id="island-expand-btn" style="display:none;" onclick="toggleIslandMode()">▢</button>
+  </div>
+
+  <!-- Модули 2x3 -->
+  <div class="modules-grid">
+    <div class="pill-card" onclick="toggleSnow()">
+      <div class="pill-title"><span>Snow Control</span><span>⚙🔗</span></div>
+      <div class="pill-sub">Управляет снегопадом</div>
+    </div>
+    <div class="pill-card" onclick="holidayToast()">
+      <div class="pill-title"><span>Holiday Toast</span><span>⚙🔗</span></div>
+      <div class="pill-sub">Новогодний тост ИИ</div>
+    </div>
+    <div class="pill-card" onclick="runCommand('ютуб')">
+      <div class="pill-title"><span>YouTube Video</span><span>⚙🔗</span></div>
+      <div class="pill-sub">Открыть видеосервис</div>
+    </div>
+    <div class="pill-card" onclick="openModal('modal-phrases')">
+      <div class="pill-title"><span>Phrases &amp; Actions</span><span>⚙🔗</span></div>
+      <div class="pill-sub">Свои фразы и команды</div>
+    </div>
+    <div class="pill-card" onclick="openModal('modal-audio-theme')">
+      <div class="pill-title"><span>Themes &amp; Audio</span><span>⚙🔗</span></div>
+      <div class="pill-sub">Темы, голос, микрофон</div>
+    </div>
+    <div class="pill-card" onclick="toggleIslandMode()">
+      <div class="pill-title"><span>Island Mode</span><span>⚙🔗</span></div>
+      <div class="pill-sub">Свернуть в остров</div>
+    </div>
+  </div>
+
+  <!-- Панель сайтов -->
+  <div class="sites-bar" id="sites-bar"></div>
+
+  <!-- Чат -->
+  <div class="chat-box" id="chat-box"></div>
+
+  <!-- Нижняя строка ввода -->
+  <div class="input-bar">
+    <input type="text" class="chat-input" id="chat-input" placeholder="Команда или фраза..." onkeydown="if(event.key==='Enter') sendInput()">
+    <button class="act-btn" id="voice-btn" onclick="startVoice()">🎙 Голос</button>
+    <button class="act-btn mic-on" id="mic-toggle-btn" onclick="toggleMic()">🎤 Вкл</button>
+    <button class="act-btn" onclick="openModal('modal-audio-theme')">🎧</button>
+  </div>
+</div>
+
+<!-- Модалка: Темы -->
+<div class="modal-backdrop" id="modal-themes" onclick="if(event.target===this) closeModals()">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-title">🎨 Темы оформления</div>
+      <button class="modal-close" onclick="closeModals()">✕</button>
+    </div>
+    <div id="themes-list"></div>
+  </div>
+</div>
+
+<!-- Модалка: Темы и Аудио (Темп, громкость, очистка чата) -->
+<div class="modal-backdrop" id="modal-audio-theme" onclick="if(event.target===this) closeModals()">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-title">🎧 Темы, голос и аудио</div>
+      <button class="modal-close" onclick="closeModals()">✕</button>
+    </div>
+    <div class="field-group">
+      <button class="btn-secondary" style="width:100%; margin-bottom:8px;" onclick="closeModals(); openModal('modal-themes')">🎨 Выбрать тему оформления</button>
+    </div>
+    <div class="field-group">
+      <label class="field-label">Темп речи: <span id="rate-val">0</span></label>
+      <input type="range" id="rate-slider" min="-4" max="4" step="1" value="0" style="width:100%;" oninput="updateSpeechSettings()">
+    </div>
+    <div class="field-group">
+      <label class="field-label">Громкость речи: <span id="vol-val">100</span>%</label>
+      <input type="range" id="vol-slider" min="0" max="100" step="5" value="100" style="width:100%;" oninput="updateSpeechSettings()">
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+      <button class="btn-primary" onclick="say('Калибровка завершена, сэр.')">🔊 Тест голоса</button>
+      <button class="btn-secondary" onclick="clearChat(); closeModals()">🗑 Очистить чат</button>
+    </div>
+  </div>
+</div>
+
+<!-- Модалка: Свои фразы и действия -->
+<div class="modal-backdrop" id="modal-phrases" onclick="if(event.target===this) closeModals()">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-title">📝 Свои фразы и действия</div>
+      <button class="modal-close" onclick="closeModals()">✕</button>
+    </div>
+    <div id="phrases-list" style="max-height:160px; overflow-y:auto; margin-bottom:10px;"></div>
+    <div class="field-group">
+      <label class="field-label">Фразы (через ; или ,):</label>
+      <input type="text" class="field-input" id="ph-phrases" placeholder="например: включи музыку; музыка">
+    </div>
+    <div class="field-group">
+      <label class="field-label">Действие:</label>
+      <select class="field-select" id="ph-action">
+        <option value="url">Открыть сайт (URL)</option>
+        <option value="reply">Ответ / фраза голосом</option>
+        <option value="calc">Открыть калькулятор</option>
+        <option value="notepad">Открыть блокнот / заметки</option>
+      </select>
+    </div>
+    <div class="field-group">
+      <label class="field-label">Ссылка URL (если выбран сайт):</label>
+      <input type="text" class="field-input" id="ph-target" placeholder="https://music.yandex.ru">
+    </div>
+    <div class="field-group">
+      <label class="field-label">Ответ ассистента:</label>
+      <input type="text" class="field-input" id="ph-reply" placeholder="Выполняю, сэр.">
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button class="btn-primary" onclick="addCustomPhrase()">➕ Добавить фразу</button>
+      <button class="btn-secondary" onclick="testCustomPhrase()">▶ Проверить</button>
+    </div>
+  </div>
+</div>
+
+<!-- Модалка: Менеджер сайтов -->
+<div class="modal-backdrop" id="modal-sites" onclick="if(event.target===this) closeModals()">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-title">🌐 Вкладки сайтов</div>
+      <button class="modal-close" onclick="closeModals()">✕</button>
+    </div>
+    <div id="sites-manage-list" style="max-height:180px; overflow-y:auto; margin-bottom:10px;"></div>
+    <div class="field-group">
+      <label class="field-label">Название вкладки:</label>
+      <input type="text" class="field-input" id="site-name-input" placeholder="Например: ВК">
+    </div>
+    <div class="field-group">
+      <label class="field-label">Ссылка URL:</label>
+      <input type="text" class="field-input" id="site-url-input" placeholder="https://vk.com">
+    </div>
+    <button class="btn-primary" onclick="addSite()">💾 Добавить сайт</button>
+  </div>
+</div>
+
+<!-- Модалка: Калькулятор -->
+<div class="modal-backdrop" id="modal-calc" onclick="if(event.target===this) closeModals()">
+  <div class="modal-card" style="max-width:320px;">
+    <div class="modal-header">
+      <div class="modal-title">🧮 Калькулятор</div>
+      <button class="modal-close" onclick="closeModals()">✕</button>
+    </div>
+    <input type="text" class="calc-display" id="calc-disp" readonly value="0">
+    <div class="calc-grid">
+      <button class="calc-key" onclick="calcPress('7')">7</button>
+      <button class="calc-key" onclick="calcPress('8')">8</button>
+      <button class="calc-key" onclick="calcPress('9')">9</button>
+      <button class="calc-key op" onclick="calcPress('/')">÷</button>
+      <button class="calc-key" onclick="calcPress('4')">4</button>
+      <button class="calc-key" onclick="calcPress('5')">5</button>
+      <button class="calc-key" onclick="calcPress('6')">6</button>
+      <button class="calc-key op" onclick="calcPress('*')">×</button>
+      <button class="calc-key" onclick="calcPress('1')">1</button>
+      <button class="calc-key" onclick="calcPress('2')">2</button>
+      <button class="calc-key" onclick="calcPress('3')">3</button>
+      <button class="calc-key op" onclick="calcPress('-')">−</button>
+      <button class="calc-key" onclick="calcClear()">C</button>
+      <button class="calc-key" onclick="calcPress('0')">0</button>
+      <button class="calc-key" onclick="calcPress('.')">.</button>
+      <button class="calc-key op" onclick="calcPress('+')">+</button>
+      <button class="calc-key op" style="grid-column:span 4;" onclick="calcEval()">=</button>
+    </div>
+  </div>
+</div>
+
+<!-- Модалка: Блокнот -->
+<div class="modal-backdrop" id="modal-notepad" onclick="if(event.target===this) closeModals()">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-title">📒 Блокнот / Заметки</div>
+      <button class="modal-close" onclick="closeModals()">✕</button>
+    </div>
+    <textarea class="notes-area" id="notes-text" placeholder="Ваши заметки сохраняются автоматически..." oninput="saveNotes()"></textarea>
+    <button class="btn-secondary" onclick="document.getElementById('notes-text').value=''; saveNotes()">Очистить</button>
+  </div>
+</div>
+
+<script>
+const THEMES = {
+  "Crimson Glass": { bg: "#1f0509", cd: "#3b0913", pl: "#590d1c", fg: "#fff1f2", ac: "#fb7185", gl: "#ffffff" },
+  "Azure Glass":   { bg: "#061423", cd: "#0c2740", pl: "#123b5e", fg: "#f0f9ff", ac: "#38bdf8", gl: "#ffffff" },
+  "Emerald Glass": { bg: "#041a14", cd: "#0a2e24", pl: "#0f4234", fg: "#ecfdf5", ac: "#34d399", gl: "#ffffff" },
+  "Violet Glass":  { bg: "#12071f", cd: "#24103d", pl: "#3b1a63", fg: "#f5f3ff", ac: "#c084fc", gl: "#ffffff" },
+  "Midnight Silver": { bg: "#0b0d12", cd: "#161b24", pl: "#232b38", fg: "#f1f5f9", ac: "#cbd5e1", gl: "#ffffff" },
+  "Amber Glass":   { bg: "#1f1204", cd: "#362009", pl: "#523011", fg: "#fffbeb", ac: "#fbbf24", gl: "#ffffff" }
+};
+
+const DEFAULT_SITES = [
+  { name: "YouTube", url: "https://www.youtube.com" },
+  { name: "Яндекс",  url: "https://ya.ru" },
+  { name: "GitHub",  url: "https://github.com" },
+  { name: "Почта",   url: "https://mail.google.com" }
+];
+
+const BUILTIN_COMMANDS = [
+  { re: /(ютуб|youtube)/i,                kind: "video" },
+  { re: /(калькулятор|calc)/i,            kind: "calc" },
+  { re: /(блокнот|notepad|заметк)/i,      kind: "notepad" },
+  { re: /(прогноз|погод)/i,               kind: "weather" },
+  { re: /(время|час|сколько времени)/i, kind: "time" },
+  { re: /(дата|какое число)/i,            kind: "date" },
+  { re: /(тост|праздн|нов(ый|ого) год)/i, kind: "toast" },
+  { re: /(остров|сверни)/i,               kind: "island" },
+  { re: /(разверни|полный)/i,             kind: "full" },
+  { re: /(снег|снегопад)/i,               kind: "snow" },
+  { re: /(очисти чат|очистить)/i,         kind: "clear" }
+];
+
+let state = {
+  theme: "Crimson Glass",
+  snOn: true,
+  micOn: true,
+  rt: 0,
+  vl: 100,
+  customCmds: [],
+  sites: [...DEFAULT_SITES],
+  notes: ""
+};
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem("jarvis_mobile_cfg_v2");
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      state = { ...state, ...parsed };
+      if (!THEMES[state.theme]) state.theme = "Crimson Glass";
+      if (!Array.isArray(state.sites)) state.sites = [...DEFAULT_SITES];
+      if (!Array.isArray(state.customCmds)) state.customCmds = [];
+    }
+  } catch (e) {}
+}
+
+function saveState() {
+  try {
+    localStorage.setItem("jarvis_mobile_cfg_v2", JSON.stringify(state));
+  } catch (e) {}
+}
+
+function applyTheme(name) {
+  const t = THEMES[name] || THEMES["Crimson Glass"];
+  state.theme = name;
+  const r = document.documentElement.style;
+  r.setProperty("--bg", t.bg);
+  r.setProperty("--cd", t.cd);
+  r.setProperty("--pl", t.pl);
+  r.setProperty("--fg", t.fg);
+  r.setProperty("--ac", t.ac);
+  r.setProperty("--gl", t.gl);
+  saveState();
+  renderThemesList();
+}
+
+function renderThemesList() {
+  const box = document.getElementById("themes-list");
+  box.innerHTML = "";
+  Object.entries(THEMES).forEach(([name, t]) => {
+    const row = document.createElement("div");
+    row.style.cssText = `background:${t.bg}; border:1px solid ${t.ac}; border-radius:14px; padding:10px 12px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;`;
+    row.innerHTML = `<span style="color:${t.fg}; font-weight:700; font-size:13px;">${name} <span style="color:${t.ac};">●</span></span>`;
+    const btn = document.createElement("button");
+    btn.textContent = name === state.theme ? "Активна" : "Выбрать";
+    btn.style.cssText = `background:${t.pl}; color:${t.fg}; border:none; border-radius:10px; padding:6px 10px; font-weight:700; font-size:12px; cursor:pointer;`;
+    btn.onclick = () => { applyTheme(name); closeModals(); };
+    row.appendChild(btn);
+    box.appendChild(row);
+  });
+}
+
+function renderSitesBar() {
+  const bar = document.getElementById("sites-bar");
+  bar.innerHTML = '<span class="sites-label">Сайты:</span>';
+  state.sites.forEach((s) => {
+    const chip = document.createElement("button");
+    chip.className = "site-chip";
+    chip.textContent = s.name;
+    chip.onclick = () => openUrl(s.url);
+    bar.appendChild(chip);
+  });
+  const addBtn = document.createElement("button");
+  addBtn.className = "site-chip add-chip";
+  addBtn.textContent = "+ Сайт";
+  addBtn.onclick = () => { renderSitesManage(); openModal("modal-sites"); };
+  bar.appendChild(addBtn);
+}
+
+function renderSitesManage() {
+  const list = document.getElementById("sites-manage-list");
+  list.innerHTML = "";
+  state.sites.forEach((s, idx) => {
+    const item = document.createElement("div");
+    item.className = "list-item";
+    item.innerHTML = `<div class="list-item-text"><b>${escapeHtml(s.name)}</b><br><span style="opacity:0.75;">${escapeHtml(s.url)}</span></div>`;
+    const del = document.createElement("button");
+    del.className = "btn-secondary";
+    del.style.padding = "5px 9px";
+    del.textContent = "🗑";
+    del.onclick = () => {
+      state.sites.splice(idx, 1);
+      saveState();
+      renderSitesBar();
+      renderSitesManage();
+    };
+    item.appendChild(del);
+    list.appendChild(item);
+  });
+}
+
+function addSite() {
+  const name = document.getElementById("site-name-input").value.trim() || "Сайт";
+  let url = document.getElementById("site-url-input").value.trim();
+  if (!url) return;
+  if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+  state.sites.push({ name, url });
+  saveState();
+  document.getElementById("site-name-input").value = "";
+  document.getElementById("site-url-input").value = "";
+  renderSitesBar();
+  renderSitesManage();
+}
+
+function renderPhrasesList() {
+  const list = document.getElementById("phrases-list");
+  list.innerHTML = "";
+  if (state.customCmds.length === 0) {
+    list.innerHTML = '<div style="font-size:12px; opacity:0.7; padding:6px;">Пользовательских фраз пока нет.</div>';
+    return;
+  }
+  state.customCmds.forEach((c, idx) => {
+    const item = document.createElement("div");
+    item.className = "list-item";
+    const ph = (c.phrases || []).join("; ");
+    item.innerHTML = `<div class="list-item-text"><b>[${escapeHtml(c.action)}]</b> ${escapeHtml(ph)} → ${escapeHtml(c.target || c.reply)}</div>`;
+    const del = document.createElement("button");
+    del.className = "btn-secondary";
+    del.style.padding = "5px 9px";
+    del.textContent = "🗑";
+    del.onclick = () => {
+      state.customCmds.splice(idx, 1);
+      saveState();
+      renderPhrasesList();
+    };
+    item.appendChild(del);
+    list.appendChild(item);
+  });
+}
+
+function addCustomPhrase() {
+  const rawPh = document.getElementById("ph-phrases").value;
+  const phrases = rawPh.split(/[;,]/).map(s => s.trim()).filter(Boolean);
+  if (!phrases.length) return;
+  const action = document.getElementById("ph-action").value;
+  const target = document.getElementById("ph-target").value.trim();
+  const reply = document.getElementById("ph-reply").value.trim() || "Выполняю, сэр.";
+  if (action === "url" && !target) return;
+
+  state.customCmds.push({ phrases, action, target, reply });
+  saveState();
+  document.getElementById("ph-phrases").value = "";
+  document.getElementById("ph-target").value = "";
+  document.getElementById("ph-reply").value = "";
+  renderPhrasesList();
+}
+
+function testCustomPhrase() {
+  const rawPh = document.getElementById("ph-phrases").value;
+  const phrases = rawPh.split(/[;,]/).map(s => s.trim()).filter(Boolean);
+  if (phrases.length) runCommand(phrases[0]);
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+function addMsg(who, text, isUser = false) {
+  const box = document.getElementById("chat-box");
+  const div = document.createElement("div");
+  div.className = "msg-line" + (isUser ? " msg-user" : "");
+  div.innerHTML = `<span class="msg-who">${escapeHtml(who)}:</span><span>${escapeHtml(text)}</span>`;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+function clearChat() {
+  document.getElementById("chat-box").innerHTML = "";
+}
+
+function say(text) {
+  if (!("speechSynthesis" in window)) return;
+  try {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "ru-RU";
+    u.rate = Math.max(0.6, Math.min(1.6, 1 + state.rt * 0.1));
+    u.volume = Math.max(0, Math.min(1, state.vl / 100));
+    window.speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
+function updateSpeechSettings() {
+  state.rt = parseInt(document.getElementById("rate-slider").value, 10) || 0;
+  state.vl = parseInt(document.getElementById("vol-slider").value, 10) || 100;
+  document.getElementById("rate-val").textContent = state.rt;
+  document.getElementById("vol-val").textContent = state.vl;
+  saveState();
+}
+
+function openUrl(url) {
+  if (!url) return;
+  const full = /^https?:\/\//i.test(url) ? url : "https://" + url;
+  window.open(full, "_blank");
+}
+
+function holidayToast() {
+  const toasts = [
+    "За успех проектов, сэр!",
+    "Системы готовы к празднику, сэр!",
+    "Пусть новый год принесёт стабильность, сэр!"
+  ];
+  const r = toasts[Math.floor(Math.random() * toasts.length)];
+  addMsg("J.A.R.V.I.S.", r);
+  say(r);
+}
+
+function toggleSnow() {
+  state.snOn = !state.snOn;
+  saveState();
+  const r = state.snOn ? "Снегопад включён, сэр." : "Снегопад остановлен, сэр.";
+  addMsg("J.A.R.V.I.S.", r);
+}
+
+function toggleMic() {
+  state.micOn = !state.micOn;
+  saveState();
+  updateMicBtn();
+  addMsg("J.A.R.V.I.S.", state.micOn ? "Микрофон включён, сэр." : "Микрофон выключен, сэр.");
+}
+
+function updateMicBtn() {
+  const btn = document.getElementById("mic-toggle-btn");
+  if (state.micOn) {
+    btn.textContent = "🎤 Вкл";
+    btn.className = "act-btn mic-on";
+  } else {
+    btn.textContent = "🔇 Выкл";
+    btn.className = "act-btn mic-off";
+  }
+}
+
+function toggleIslandMode() {
+  const isIsland = document.body.classList.toggle("island-mode");
+  document.getElementById("island-voice-btn").style.display = isIsland ? "inline-block" : "none";
+  document.getElementById("island-expand-btn").style.display = isIsland ? "inline-block" : "none";
+  document.getElementById("island-badge").textContent = isIsland ? "● J.A.R.V.I.S." : "● J.A.R.V.I.S. HOLIDAY";
+}
+
+function sendInput() {
+  const inp = document.getElementById("chat-input");
+  const txt = inp.value.trim();
+  if (!txt) return;
+  inp.value = "";
+  addMsg("Вы", txt, true);
+  runCommand(txt);
+}
+
+function runCommand(raw) {
+  const c = raw.trim().toLowerCase();
+  if (!c) return;
+
+  // 1) Пользовательские фразы
+  for (const item of state.customCmds) {
+    for (const phrase of (item.phrases || [])) {
+      const p = phrase.trim().toLowerCase();
+      if (!p) continue;
+      if (c.includes(p) || c === p) {
+        const reply = item.reply || "Выполняю, сэр.";
+        if (item.action === "url") openUrl(item.target);
+        else if (item.action === "calc") openModal("modal-calc");
+        else if (item.action === "notepad") openModal("modal-notepad");
+        addMsg("J.A.R.V.I.S.", reply);
+        say(reply);
+        return;
+      }
+    }
+  }
+
+  // 2) Вкладки сайтов
+  for (const s of state.sites) {
+    const name = (s.name || "").trim().toLowerCase();
+    if (name && (c.includes(name) || c === name)) {
+      openUrl(s.url);
+      const rep = `Открываю ${s.name}, сэр.`;
+      addMsg("J.A.R.V.I.S.", rep);
+      say(rep);
+      return;
+    }
+  }
+
+  // 3) Встроенные команды
+  for (const b of BUILTIN_COMMANDS) {
+    if (!b.re.test(c)) continue;
+    let rep = "Принято, сэр.";
+    if (b.kind === "video") {
+      openUrl("https://www.youtube.com");
+      rep = "Запускаю видеосервис, сэр.";
+    } else if (b.kind === "calc") {
+      openModal("modal-calc");
+      rep = "Калькулятор запущен, сэр.";
+    } else if (b.kind === "notepad") {
+      openModal("modal-notepad");
+      rep = "Открыл блокнот, сэр.";
+    } else if (b.kind === "weather") {
+      openUrl("https://yandex.ru/pogoda/");
+      rep = "Открываю прогноз погоды, сэр.";
+    } else if (b.kind === "time") {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, "0");
+      const mm = String(now.getMinutes()).padStart(2, "0");
+      rep = `Сейчас ${hh}:${mm}, сэр.`;
+    } else if (b.kind === "date") {
+      const months = ["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
+      const n = new Date();
+      rep = `Сегодня ${n.getDate()} ${months[n.getMonth()]} ${n.getFullYear()} года, сэр.`;
+    } else if (b.kind === "toast") {
+      holidayToast();
+      return;
+    } else if (b.kind === "island") {
+      if (!document.body.classList.contains("island-mode")) toggleIslandMode();
+      rep = "Свернул в компактный остров, сэр.";
+    } else if (b.kind === "full") {
+      if (document.body.classList.contains("island-mode")) toggleIslandMode();
+      rep = "Развернул интерфейс, сэр.";
+    } else if (b.kind === "snow") {
+      toggleSnow();
+      return;
+    } else if (b.kind === "clear") {
+      clearChat();
+      return;
+    }
+    addMsg("J.A.R.V.I.S.", rep);
+    say(rep);
+    return;
+  }
+
+  const defRep = "Принято, сэр.";
+  addMsg("J.A.R.V.I.S.", defRep);
+  say(defRep);
+}
+
+// Голосовой ввод (Web Speech API)
+let recognition = null;
+let isListening = false;
+
+function startVoice() {
+  if (!state.micOn) {
+    addMsg("J.A.R.V.I.S.", "Микрофон выключен. Нажмите «🎤 Вкл», сэр.");
+    return;
+  }
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) {
+    addMsg("J.A.R.V.I.S.", "Голосовой ввод не поддерживается этим браузером, сэр.");
+    return;
+  }
+  if (isListening) return;
+
+  recognition = new SpeechRec();
+  recognition.lang = "ru-RU";
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 1;
+
+  const badge = document.getElementById("island-badge");
+  const vbtn = document.getElementById("voice-btn");
+
+  recognition.onstart = () => {
+    isListening = true;
+    badge.classList.add("listening");
+    badge.textContent = "🔴 СЛУШАЮ...";
+    vbtn.style.color = "#fbbf24";
+  };
+
+  recognition.onresult = (e) => {
+    const transcript = e.results[0][0].transcript;
+    if (transcript) {
+      addMsg("🎤", transcript, true);
+      runCommand(transcript);
+    }
+  };
+
+  recognition.onerror = () => {
+    addMsg("J.A.R.V.I.S.", "Не удалось распознать речь, сэр.");
+  };
+
+  recognition.onend = () => {
+    isListening = false;
+    badge.classList.remove("listening");
+    const isIsland = document.body.classList.contains("island-mode");
+    badge.textContent = isIsland ? "● J.A.R.V.I.S." : "● J.A.R.V.I.S. HOLIDAY";
+    vbtn.style.color = "";
+  };
+
+  try {
+    recognition.start();
+  } catch (e) {}
+}
+
+// Модальные окна
+function openModal(id) {
+  closeModals();
+  if (id === "modal-phrases") renderPhrasesList();
+  if (id === "modal-themes") renderThemesList();
+  document.getElementById(id).classList.add("open");
+}
+
+function closeModals() {
+  document.querySelectorAll(".modal-backdrop").forEach(m => m.classList.remove("open"));
+}
+
+// Калькулятор
+let calcExpr = "";
+function calcPress(ch) {
+  calcExpr += ch;
+  document.getElementById("calc-disp").value = calcExpr;
+}
+function calcClear() {
+  calcExpr = "";
+  document.getElementById("calc-disp").value = "0";
+}
+function calcEval() {
+  try {
+    if (!/^[0-9+\-*/.() ]+$/.test(calcExpr)) throw new Error();
+    const res = Function('"use strict";return (' + calcExpr + ')')();
+    calcExpr = String(res);
+    document.getElementById("calc-disp").value = calcExpr;
+  } catch (e) {
+    document.getElementById("calc-disp").value = "Ошибка";
+    calcExpr = "";
+  }
+}
+
+// Заметки
+function saveNotes() {
+  state.notes = document.getElementById("notes-text").value;
+  saveState();
+}
+
+// Гирлянда и снег
+function initGarlandAndSnow() {
+  const garland = document.getElementById("garland");
+  const count = Math.max(10, Math.floor(window.innerWidth / 34));
+  for (let i = 0; i < count; i++) {
+    const b = document.createElement("div");
+    b.className = "bulb";
+    garland.appendChild(b);
+  }
+
+  let step = 0;
+  setInterval(() => {
+    step++;
+    const t = THEMES[state.theme] || THEMES["Crimson Glass"];
+    const cols = [t.gl, t.ac, "#fbbf24", t.pl];
+    const bulbs = garland.children;
+    for (let i = 0; i < bulbs.length; i++) {
+      const c = cols[(i + step) % 4];
+      bulbs[i].style.backgroundColor = c;
+      bulbs[i].style.boxShadow = `0 0 6px ${c}`;
+    }
+  }, 360);
+
+  const canvas = document.getElementById("snow-canvas");
+  const ctx = canvas.getContext("2d");
+  let flakes = [];
+
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  function tick() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (state.snOn && flakes.length < 40 && Math.random() < 0.2) {
+      flakes.push({
+        x: Math.random() * canvas.width,
+        y: -5,
+        vy: 1 + Math.random() * 1.4,
+        r: 1.5 + Math.random() * 2,
+        a: Math.random() * Math.PI * 2
+      });
+    }
+    ctx.fillStyle = "rgba(255,255,255,0.85)";
+    const next = [];
+    for (const f of flakes) {
+      f.y += f.vy;
+      f.a += 0.05;
+      f.x += Math.sin(f.a) * 0.8;
+      if (f.y < canvas.height + 10) {
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fill();
+        next.push(f);
+      }
+    }
+    flakes = next;
+    requestAnimationFrame(tick);
+  }
+  tick();
+}
+
+// Инициализация
+loadState();
+applyTheme(state.theme);
+renderSitesBar();
+updateMicBtn();
+document.getElementById("rate-slider").value = state.rt;
+document.getElementById("vol-slider").value = state.vl;
+document.getElementById("rate-val").textContent = state.rt;
+document.getElementById("vol-val").textContent = state.vl;
+document.getElementById("notes-text").value = state.notes || "";
+initGarlandAndSnow();
+
+addMsg("J.A.R.V.I.S.", "Стеклянные модули активны, сэр.");
+say("Системы в норме, сэр.");
+</script>
+</body>
+</html>
